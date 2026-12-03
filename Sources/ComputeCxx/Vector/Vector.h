@@ -285,17 +285,12 @@ template <typename T, unsigned int _inline_capacity, typename size_type>
     requires std::unsigned_integral<size_type>
 vector<T, _inline_capacity, size_type>::iterator vector<T, _inline_capacity, size_type>::erase(iterator first,
                                                                                                iterator last) {
-    auto count = last - first;
-    if (count == 0) {
+    if (first == last) {
         return last;
     }
-    for (auto iter = first; iter != last; iter++) {
-        iter->~T();
-    }
-    for (auto iter = last, old_end = end(); iter != old_end; iter++) {
-        std::swap(*(iter - count), *iter);
-    }
-    _size -= count;
+    iterator new_end = std::move(last, end(), first);
+    std::destroy(new_end, end());
+    _size = (size_type)(new_end - begin());
     return end();
 }
 
@@ -601,17 +596,12 @@ vector<T, 0, size_type>::iterator vector<T, 0, size_type>::erase(iterator pos) {
 template <typename T, typename size_type>
     requires std::unsigned_integral<size_type>
 vector<T, 0, size_type>::iterator vector<T, 0, size_type>::erase(iterator first, iterator last) {
-    auto count = last - first;
-    if (count == 0) {
+    if (first == last) {
         return last;
     }
-    for (auto iter = first; iter != last; iter++) {
-        iter->~T();
-    }
-    for (auto iter = last, old_end = end(); iter != old_end; iter++) {
-        std::swap(*(iter - count), *iter);
-    }
-    _size -= count;
+    iterator new_end = std::move(last, end(), first);
+    std::destroy(new_end, end());
+    _size = (size_type)(new_end - begin());
     return end();
 }
 

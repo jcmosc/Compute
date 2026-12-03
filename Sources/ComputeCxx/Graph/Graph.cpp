@@ -735,7 +735,7 @@ void Graph::add_output_edge<MutableIndirectNode>(data::ptr<MutableIndirectNode> 
 template <>
 void Graph::remove_output_edge<Node>(data::ptr<Node> node, AttributeID output) {
     auto *iter = std::find_if(node->output_edges().begin(), node->output_edges().end(),
-                             [&output](auto iter) -> bool { return iter.attribute == output; });
+                              [&output](auto iter) -> bool { return iter.attribute == output; });
     if (iter != node->output_edges().end()) {
         node->output_edges().erase(iter);
     }
@@ -748,7 +748,7 @@ void Graph::remove_output_edge<Node>(data::ptr<Node> node, AttributeID output) {
 template <>
 void Graph::remove_output_edge<MutableIndirectNode>(data::ptr<MutableIndirectNode> node, AttributeID output) {
     auto *iter = std::find_if(node->output_edges().begin(), node->output_edges().end(),
-                             [&output](auto iter) -> bool { return iter.attribute == output; });
+                              [&output](auto iter) -> bool { return iter.attribute == output; });
     if (iter != node->output_edges().end()) {
         node->output_edges().erase(iter);
     }
@@ -790,7 +790,7 @@ void Graph::update_main_refs(AttributeID attribute) {
 
         if (auto node = attribute.get_node()) {
             const auto &type = this->attribute_type(node->type_id()); // TODO: should AttributeType have deleted
-                                                                // copy constructor?
+                                                                      // copy constructor?
 
             bool main_ref = false;
             if (type.value_metadata().getValueWitnesses()->isPOD() || type.flags() & IAGAttributeTypeFlagsAsyncThread) {
@@ -2027,7 +2027,7 @@ void Graph::add_trace(Trace *_Nullable trace) {
 
 void Graph::remove_trace(IAGUniqueID trace_id) {
     auto *iter = std::remove_if(_traces.begin(), _traces.end(),
-                               [&trace_id](auto trace) -> bool { return trace->id() == trace_id; });
+                                [&trace_id](auto trace) -> bool { return trace->id() == trace_id; });
     if (iter) {
         Trace *trace = *iter;
         trace->end_trace(*this);

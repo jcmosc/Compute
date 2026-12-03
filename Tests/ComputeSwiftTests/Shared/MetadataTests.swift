@@ -96,7 +96,7 @@ struct MetadataTests {
     @Suite
     struct SignatureTests {
         func equatableConformance() {
-            func areEqual<T>(lhs: T, rhs:T) -> Bool where T: Equatable {
+            func areEqual<T>(lhs: T, rhs: T) -> Bool where T: Equatable {
                 lhs == rhs
             }
             let signature1 = Metadata(TestClass.self).signature

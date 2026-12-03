@@ -700,10 +700,11 @@ NSDictionary *Graph::description_graph(Graph *graph, NSDictionary *options) {
                     if (auto tree_data_element = graph->tree_data_element_for_subgraph(subgraph)) {
 
                         auto &data_nodes = tree_data_element->nodes();
-                        std::pair<data::ptr<Graph::TreeElement>, data::ptr<Node>> *found = std::find_if(
-                            data_nodes.begin(), data_nodes.end(), [&tree](auto node) { return node.first == tree; });
+                        std::pair<data::ptr<Graph::TreeElement>, data::ptr<Node>> *found = std::lower_bound(
+                            data_nodes.begin(), data_nodes.end(), tree,
+                            [](auto &node, auto tree) { return node.first.offset() < tree.offset(); });
 
-                        if (found != data_nodes.end()) {
+                        if (found != data_nodes.end() && found->first == tree) {
                             NSMutableArray *nodes = [NSMutableArray array];
                             for (auto node = found; node != data_nodes.end(); ++node) {
                                 if (node->first != tree) {

@@ -1,6 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <limits>
+#include <memory>
+#include <type_traits>
 
 #include "ComputeCxx/IAGBase.h"
 #include "Pointer.h"
@@ -22,6 +25,9 @@ class vector {
     using reverse_iterator = std::reverse_iterator<iterator>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
     using size_type = uint32_t;
+
+    // Elements are relocated by copying their bytes when the zone reallocates them.
+    static_assert(std::is_trivially_copyable_v<T>);
 
   private:
     struct Metadata {
@@ -118,8 +124,8 @@ class vector {
     [[nodiscard]] iterator insert(zone *zone, const_iterator pos, const T &value);
     [[nodiscard]] iterator insert(zone *zone, const_iterator pos, T &&value);
 
-    iterator erase(iterator pos);
-    iterator erase(iterator first, iterator last);
+    iterator erase(const_iterator pos);
+    iterator erase(const_iterator first, const_iterator last);
 
     void push_back(zone *zone, const T &value);
     void push_back(zone *zone, T &&value);
@@ -175,27 +181,23 @@ vector<T>::iterator vector<T>::insert(zone *zone, const_iterator pos, T &&value)
 }
 
 template <typename T>
-vector<T>::iterator vector<T>::erase(iterator pos) {
-    if (pos == end()) {
+vector<T>::iterator vector<T>::erase(const_iterator pos) {
+    if (pos == cend()) {
         return end();
     }
     return erase(pos, pos + 1);
 }
 
 template <typename T>
-vector<T>::iterator vector<T>::erase(iterator first, iterator last) {
-    auto count = last - first;
-    if (count == 0) {
-        return last;
+vector<T>::iterator vector<T>::erase(const_iterator first, const_iterator last) {
+    iterator mutable_first = begin() + (first - cbegin());
+    if (first == last) {
+        return mutable_first;
     }
-    for (auto iter = first; iter != last; iter++) {
-        iter->~T();
-    }
-    for (auto iter = last, old_end = end(); iter != old_end; iter++) {
-        std::swap(*(iter - count), *iter);
-    }
-    _metadata.size -= count;
-    return end();
+    iterator new_end = std::move(mutable_first + (last - first), end(), mutable_first);
+    std::destroy(new_end, end());
+    _metadata.size = (size_type)(new_end - begin());
+    return mutable_first;
 }
 
 template <typename T>

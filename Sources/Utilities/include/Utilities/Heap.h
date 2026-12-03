@@ -63,7 +63,7 @@ class Heap {
 template <unsigned int _inline_size>
 class InlineHeap : public Heap {
   private:
-    char _inline_buffer[_inline_size] = {};
+    char _inline_buffer[_inline_size];
 
   public:
     InlineHeap() : Heap(_inline_buffer, _inline_size, 0) {}

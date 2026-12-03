@@ -6,6 +6,7 @@
 #else
 #include <SwiftCorelibsCoreFoundation/CFString.h>
 #endif
+#include <algorithm>
 #include <deque>
 #include <ranges>
 #include <set>
@@ -251,8 +252,10 @@ void Graph::add_subgraph(Subgraph &subgraph) {
 }
 
 void Graph::remove_subgraph(Subgraph &subgraph) {
-    auto *iter = std::remove(_subgraphs.begin(), _subgraphs.end(), &subgraph);
-    _subgraphs.erase(iter, _subgraphs.end());
+    auto *pos = std::lower_bound(_subgraphs.begin(), _subgraphs.end(), &subgraph);
+    if (pos != _subgraphs.end() && *pos == &subgraph) {
+        _subgraphs.erase(pos);
+    }
 
     if (auto *map = _tree_data_elements_by_subgraph.get()) {
         auto iter = map->find(&subgraph);
@@ -296,7 +299,8 @@ void Graph::invalidate_subgraphs() {
             subgraph->set_graph_invalidating_subgraphs(false);
 
             if (!subgraph->has_cached_nodes()) {
-                end = _subgraphs_with_cached_nodes.erase(iter);
+                iter = _subgraphs_with_cached_nodes.erase(iter);
+                end = _subgraphs_with_cached_nodes.end();
             } else {
                 ++iter;
             }
@@ -735,7 +739,7 @@ void Graph::add_output_edge<MutableIndirectNode>(data::ptr<MutableIndirectNode> 
 template <>
 void Graph::remove_output_edge<Node>(data::ptr<Node> node, AttributeID output) {
     auto *iter = std::find_if(node->output_edges().begin(), node->output_edges().end(),
-                             [&output](auto iter) -> bool { return iter.attribute == output; });
+                              [&output](auto iter) -> bool { return iter.attribute == output; });
     if (iter != node->output_edges().end()) {
         node->output_edges().erase(iter);
     }
@@ -748,7 +752,7 @@ void Graph::remove_output_edge<Node>(data::ptr<Node> node, AttributeID output) {
 template <>
 void Graph::remove_output_edge<MutableIndirectNode>(data::ptr<MutableIndirectNode> node, AttributeID output) {
     auto *iter = std::find_if(node->output_edges().begin(), node->output_edges().end(),
-                             [&output](auto iter) -> bool { return iter.attribute == output; });
+                              [&output](auto iter) -> bool { return iter.attribute == output; });
     if (iter != node->output_edges().end()) {
         node->output_edges().erase(iter);
     }
@@ -790,7 +794,7 @@ void Graph::update_main_refs(AttributeID attribute) {
 
         if (auto node = attribute.get_node()) {
             const auto &type = this->attribute_type(node->type_id()); // TODO: should AttributeType have deleted
-                                                                // copy constructor?
+                                                                      // copy constructor?
 
             bool main_ref = false;
             if (type.value_metadata().getValueWitnesses()->isPOD() || type.flags() & IAGAttributeTypeFlagsAsyncThread) {
@@ -859,11 +863,12 @@ uint32_t Graph::index_of_input(Node &node, InputEdge::Comparator comparator) {
 
 uint32_t Graph::index_of_input_slow(Node &node, InputEdge::Comparator comparator) {
     node.sort_input_edges_if_needed();
-    InputEdge *search_start =
-        std::find_if(node.input_edges().begin(), node.input_edges().end(),
-                     [&comparator](InputEdge &input_edge) { return input_edge.attribute == comparator.attribute; });
+    InputEdge *search_start = std::partition_point(
+        node.input_edges().begin(), node.input_edges().end(),
+        [&comparator](InputEdge &input_edge) { return input_edge.attribute < comparator.attribute; });
     uint32_t index = uint32_t(search_start - node.input_edges().begin());
-    for (auto iter = search_start, end = node.input_edges().end(); iter != end; ++iter) {
+    for (auto iter = search_start, end = node.input_edges().end();
+         iter != end && iter->attribute == comparator.attribute; ++iter) {
         if (comparator.match(*iter)) {
             return index;
         }
@@ -2027,7 +2032,7 @@ void Graph::add_trace(Trace *_Nullable trace) {
 
 void Graph::remove_trace(IAGUniqueID trace_id) {
     auto *iter = std::remove_if(_traces.begin(), _traces.end(),
-                               [&trace_id](auto trace) -> bool { return trace->id() == trace_id; });
+                                [&trace_id](auto trace) -> bool { return trace->id() == trace_id; });
     if (iter) {
         Trace *trace = *iter;
         trace->end_trace(*this);
@@ -2312,7 +2317,8 @@ void Graph::encode_tree(Encoder &encoder, data::ptr<TreeElement> tree) const {
     if (auto *tree_data = tree_data_element_for_subgraph(subgraph)) {
         auto &nodes = tree_data->nodes();
         std::pair<data::ptr<Graph::TreeElement>, data::ptr<Node>> *found =
-            std::find_if(nodes.begin(), nodes.end(), [&tree](auto node) { return node.first == tree; });
+            std::lower_bound(nodes.begin(), nodes.end(), tree,
+                             [](auto &node, auto tree) { return node.first.offset() < tree.offset(); });
 
         for (auto *node = found; node != nodes.end(); ++node) {
             if (node->first != tree) {

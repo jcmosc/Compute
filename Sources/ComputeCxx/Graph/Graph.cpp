@@ -2317,7 +2317,8 @@ void Graph::encode_tree(Encoder &encoder, data::ptr<TreeElement> tree) const {
     if (auto *tree_data = tree_data_element_for_subgraph(subgraph)) {
         auto &nodes = tree_data->nodes();
         std::pair<data::ptr<Graph::TreeElement>, data::ptr<Node>> *found =
-            std::find_if(nodes.begin(), nodes.end(), [&tree](auto node) { return node.first == tree; });
+            std::lower_bound(nodes.begin(), nodes.end(), tree,
+                             [](auto &node, auto tree) { return node.first.offset() < tree.offset(); });
 
         for (auto *node = found; node != nodes.end(); ++node) {
             if (node->first != tree) {

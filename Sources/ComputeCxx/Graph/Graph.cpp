@@ -6,6 +6,7 @@
 #else
 #include <SwiftCorelibsCoreFoundation/CFString.h>
 #endif
+#include <algorithm>
 #include <deque>
 #include <ranges>
 #include <set>
@@ -859,11 +860,12 @@ uint32_t Graph::index_of_input(Node &node, InputEdge::Comparator comparator) {
 
 uint32_t Graph::index_of_input_slow(Node &node, InputEdge::Comparator comparator) {
     node.sort_input_edges_if_needed();
-    InputEdge *search_start =
-        std::find_if(node.input_edges().begin(), node.input_edges().end(),
-                     [&comparator](InputEdge &input_edge) { return input_edge.attribute == comparator.attribute; });
+    InputEdge *search_start = std::partition_point(
+        node.input_edges().begin(), node.input_edges().end(),
+        [&comparator](InputEdge &input_edge) { return input_edge.attribute < comparator.attribute; });
     uint32_t index = uint32_t(search_start - node.input_edges().begin());
-    for (auto iter = search_start, end = node.input_edges().end(); iter != end; ++iter) {
+    for (auto iter = search_start, end = node.input_edges().end();
+         iter != end && iter->attribute == comparator.attribute; ++iter) {
         if (comparator.match(*iter)) {
             return index;
         }

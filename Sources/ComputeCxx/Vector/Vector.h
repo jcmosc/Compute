@@ -100,8 +100,8 @@ class vector {
     iterator insert(const_iterator pos, const T &value);
     iterator insert(const_iterator pos, T &&value);
 
-    iterator erase(iterator pos);
-    iterator erase(iterator first, iterator last);
+    iterator erase(const_iterator pos);
+    iterator erase(const_iterator first, const_iterator last);
 
     void push_back(const T &value);
     void push_back(T &&value);
@@ -274,8 +274,8 @@ vector<T, _inline_capacity, size_type>::iterator vector<T, _inline_capacity, siz
 
 template <typename T, unsigned int _inline_capacity, typename size_type>
     requires std::unsigned_integral<size_type>
-vector<T, _inline_capacity, size_type>::iterator vector<T, _inline_capacity, size_type>::erase(iterator pos) {
-    if (pos == end()) {
+vector<T, _inline_capacity, size_type>::iterator vector<T, _inline_capacity, size_type>::erase(const_iterator pos) {
+    if (pos == cend()) {
         return end();
     }
     return erase(pos, pos + 1);
@@ -283,15 +283,16 @@ vector<T, _inline_capacity, size_type>::iterator vector<T, _inline_capacity, siz
 
 template <typename T, unsigned int _inline_capacity, typename size_type>
     requires std::unsigned_integral<size_type>
-vector<T, _inline_capacity, size_type>::iterator vector<T, _inline_capacity, size_type>::erase(iterator first,
-                                                                                               iterator last) {
+vector<T, _inline_capacity, size_type>::iterator vector<T, _inline_capacity, size_type>::erase(const_iterator first,
+                                                                                               const_iterator last) {
+    iterator mutable_first = begin() + (first - cbegin());
     if (first == last) {
-        return last;
+        return mutable_first;
     }
-    iterator new_end = std::move(last, end(), first);
+    iterator new_end = std::move(mutable_first + (last - first), end(), mutable_first);
     std::destroy(new_end, end());
     _size = (size_type)(new_end - begin());
-    return end();
+    return mutable_first;
 }
 
 template <typename T, unsigned int _inline_capacity, typename size_type>
@@ -440,8 +441,8 @@ class vector<T, 0, _size_type> {
     iterator insert(const_iterator pos, const T &value);
     iterator insert(const_iterator pos, T &&value);
 
-    iterator erase(iterator pos);
-    iterator erase(iterator first, iterator last);
+    iterator erase(const_iterator pos);
+    iterator erase(const_iterator first, const_iterator last);
 
     void push_back(const T &value);
     void push_back(T &&value);
@@ -586,8 +587,8 @@ vector<T, 0, size_type>::iterator vector<T, 0, size_type>::insert(const_iterator
 
 template <typename T, typename size_type>
     requires std::unsigned_integral<size_type>
-vector<T, 0, size_type>::iterator vector<T, 0, size_type>::erase(iterator pos) {
-    if (pos == end()) {
+vector<T, 0, size_type>::iterator vector<T, 0, size_type>::erase(const_iterator pos) {
+    if (pos == cend()) {
         return end();
     }
     return erase(pos, pos + 1);
@@ -595,14 +596,15 @@ vector<T, 0, size_type>::iterator vector<T, 0, size_type>::erase(iterator pos) {
 
 template <typename T, typename size_type>
     requires std::unsigned_integral<size_type>
-vector<T, 0, size_type>::iterator vector<T, 0, size_type>::erase(iterator first, iterator last) {
+vector<T, 0, size_type>::iterator vector<T, 0, size_type>::erase(const_iterator first, const_iterator last) {
+    iterator mutable_first = begin() + (first - cbegin());
     if (first == last) {
-        return last;
+        return mutable_first;
     }
-    iterator new_end = std::move(last, end(), first);
+    iterator new_end = std::move(mutable_first + (last - first), end(), mutable_first);
     std::destroy(new_end, end());
     _size = (size_type)(new_end - begin());
-    return end();
+    return mutable_first;
 }
 
 template <typename T, typename size_type>
@@ -741,8 +743,8 @@ class vector<std::unique_ptr<T, deleter_type>, 0, _size_type> {
     iterator insert(const_iterator pos, const std::unique_ptr<T, deleter_type> &value);
     iterator insert(const_iterator pos, std::unique_ptr<T, deleter_type> &&value);
 
-    iterator erase(iterator pos);
-    iterator erase(iterator first, iterator last);
+    iterator erase(const_iterator pos);
+    iterator erase(const_iterator first, const_iterator last);
 
     void push_back(const std::unique_ptr<T, deleter_type> &value) = delete;
     void push_back(std::unique_ptr<T, deleter_type> &&value);
@@ -813,8 +815,8 @@ void vector<std::unique_ptr<T, deleter_type>, 0, size_type>::reserve(size_type n
 template <typename T, typename deleter_type, typename size_type>
     requires std::unsigned_integral<size_type>
 vector<std::unique_ptr<T, deleter_type>, 0, size_type>::iterator
-vector<std::unique_ptr<T, deleter_type>, 0, size_type>::erase(iterator pos) {
-    if (pos == end()) {
+vector<std::unique_ptr<T, deleter_type>, 0, size_type>::erase(const_iterator pos) {
+    if (pos == cend()) {
         return end();
     }
     return erase(pos, pos + 1);
@@ -823,19 +825,15 @@ vector<std::unique_ptr<T, deleter_type>, 0, size_type>::erase(iterator pos) {
 template <typename T, typename deleter_type, typename size_type>
     requires std::unsigned_integral<size_type>
 vector<std::unique_ptr<T, deleter_type>, 0, size_type>::iterator
-vector<std::unique_ptr<T, deleter_type>, 0, size_type>::erase(iterator first, iterator last) {
-    auto count = last - first;
-    if (count == 0) {
-        return last;
+vector<std::unique_ptr<T, deleter_type>, 0, size_type>::erase(const_iterator first, const_iterator last) {
+    iterator mutable_first = begin() + (first - cbegin());
+    if (first == last) {
+        return mutable_first;
     }
-    for (auto iter = first; iter != last; iter++) {
-        iter->reset();
-    }
-    for (auto iter = last, old_end = end(); iter != old_end; iter++) {
-        std::swap(*(iter - count), *iter);
-    }
-    _size -= count;
-    return end();
+    iterator new_end = std::move(mutable_first + (last - first), end(), mutable_first);
+    std::destroy(new_end, end());
+    _size = (size_type)(new_end - begin());
+    return mutable_first;
 }
 
 template <typename T, typename deleter_type, typename size_type>

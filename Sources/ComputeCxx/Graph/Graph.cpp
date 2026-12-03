@@ -299,7 +299,8 @@ void Graph::invalidate_subgraphs() {
             subgraph->set_graph_invalidating_subgraphs(false);
 
             if (!subgraph->has_cached_nodes()) {
-                end = _subgraphs_with_cached_nodes.erase(iter);
+                iter = _subgraphs_with_cached_nodes.erase(iter);
+                end = _subgraphs_with_cached_nodes.end();
             } else {
                 ++iter;
             }

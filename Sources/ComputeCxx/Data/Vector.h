@@ -124,8 +124,8 @@ class vector {
     [[nodiscard]] iterator insert(zone *zone, const_iterator pos, const T &value);
     [[nodiscard]] iterator insert(zone *zone, const_iterator pos, T &&value);
 
-    iterator erase(iterator pos);
-    iterator erase(iterator first, iterator last);
+    iterator erase(const_iterator pos);
+    iterator erase(const_iterator first, const_iterator last);
 
     void push_back(zone *zone, const T &value);
     void push_back(zone *zone, T &&value);
@@ -181,22 +181,23 @@ vector<T>::iterator vector<T>::insert(zone *zone, const_iterator pos, T &&value)
 }
 
 template <typename T>
-vector<T>::iterator vector<T>::erase(iterator pos) {
-    if (pos == end()) {
+vector<T>::iterator vector<T>::erase(const_iterator pos) {
+    if (pos == cend()) {
         return end();
     }
     return erase(pos, pos + 1);
 }
 
 template <typename T>
-vector<T>::iterator vector<T>::erase(iterator first, iterator last) {
+vector<T>::iterator vector<T>::erase(const_iterator first, const_iterator last) {
+    iterator mutable_first = begin() + (first - cbegin());
     if (first == last) {
-        return last;
+        return mutable_first;
     }
-    iterator new_end = std::move(last, end(), first);
+    iterator new_end = std::move(mutable_first + (last - first), end(), mutable_first);
     std::destroy(new_end, end());
     _metadata.size = (size_type)(new_end - begin());
-    return end();
+    return mutable_first;
 }
 
 template <typename T>

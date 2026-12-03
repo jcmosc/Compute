@@ -252,8 +252,10 @@ void Graph::add_subgraph(Subgraph &subgraph) {
 }
 
 void Graph::remove_subgraph(Subgraph &subgraph) {
-    auto *iter = std::remove(_subgraphs.begin(), _subgraphs.end(), &subgraph);
-    _subgraphs.erase(iter, _subgraphs.end());
+    auto *pos = std::lower_bound(_subgraphs.begin(), _subgraphs.end(), &subgraph);
+    if (pos != _subgraphs.end() && *pos == &subgraph) {
+        _subgraphs.erase(pos);
+    }
 
     if (auto *map = _tree_data_elements_by_subgraph.get()) {
         auto iter = map->find(&subgraph);

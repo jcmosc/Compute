@@ -1,6 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <limits>
+#include <memory>
+#include <type_traits>
 
 #include "ComputeCxx/IAGBase.h"
 #include "Pointer.h"
@@ -22,6 +25,9 @@ class vector {
     using reverse_iterator = std::reverse_iterator<iterator>;
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
     using size_type = uint32_t;
+
+    // Elements are relocated by copying their bytes when the zone reallocates them.
+    static_assert(std::is_trivially_copyable_v<T>);
 
   private:
     struct Metadata {
@@ -184,17 +190,12 @@ vector<T>::iterator vector<T>::erase(iterator pos) {
 
 template <typename T>
 vector<T>::iterator vector<T>::erase(iterator first, iterator last) {
-    auto count = last - first;
-    if (count == 0) {
+    if (first == last) {
         return last;
     }
-    for (auto iter = first; iter != last; iter++) {
-        iter->~T();
-    }
-    for (auto iter = last, old_end = end(); iter != old_end; iter++) {
-        std::swap(*(iter - count), *iter);
-    }
-    _metadata.size -= count;
+    iterator new_end = std::move(last, end(), first);
+    std::destroy(new_end, end());
+    _metadata.size = (size_type)(new_end - begin());
     return end();
 }
 

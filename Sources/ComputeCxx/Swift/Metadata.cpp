@@ -17,6 +17,7 @@
 #include <platform/sha.h>
 
 #include "ContextDescriptor.h"
+#include "Demangle.h"
 #include "Errors/Errors.h"
 #include "MetadataVisitor.h"
 #include "_SwiftStdlibCxxOverlay.h"
@@ -378,7 +379,7 @@ const metadata *metadata::mangled_type_name_ref(const char *type_name, bool faul
 
     // See
     // https://github.com/swiftlang/swift/blob/main/docs/ABI/Mangling.rst#symbolic-references
-    auto string = ::swift::Demangle::makeSymbolicMangledNameStringRef(type_name);
+    auto string = demangle::make_symbolic_mangled_name_string_ref(type_name);
     const auto *type = swift_getTypeByMangledNameInContext(string.data(), string.size(), context, generic_args);
     if (!type) {
         if (fault_if_null) {
@@ -768,7 +769,7 @@ bool metadata::visit_heap_locals(metadata_visitor &visitor) const {
          capture_type_record != end; ++capture_type_record) {
         const char *mangled_name = nullptr;
         if (capture_type_record->hasMangledTypeName()) {
-            mangled_name = capture_type_record->getMangledTypeName().data();
+            mangled_name = capture_type_record->MangledTypeName.get();
         }
         metadata::ref_kind kind = metadata::ref_kind::strong;
         const metadata *element_type = mangled_type_name_ref(mangled_name, true, &kind);

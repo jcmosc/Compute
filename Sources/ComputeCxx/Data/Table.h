@@ -45,8 +45,6 @@ class table {
     uint32_t _num_reusable_bytes = 0;
     uint32_t _map_search_start = 0;
 
-    uint32_t _num_zones = 0;
-
     using remapped_region = std::pair<vm_address_t, int64_t>;
     vector<remapped_region, 0, uint32_t> _remapped_regions;
 

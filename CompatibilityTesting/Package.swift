@@ -25,8 +25,7 @@ let package = Package(
             swiftSettings: [
                 .define("COMPATIBILITY_TESTS"),
                 .enableExperimentalFeature("Extern"),
-            ],
-            linkerSettings: [.linkedLibrary("swiftDemangle")]
+            ]
         ),
         .testTarget(
             name: "ComputeSwiftCompatibilityTests",
@@ -38,8 +37,7 @@ let package = Package(
             swiftSettings: [
                 .define("COMPATIBILITY_TESTS"),
                 .enableExperimentalFeature("Extern"),
-            ],
-            linkerSettings: [.linkedLibrary("swiftDemangle")]
+            ]
         ),
         .testTarget(
             name: "ComputeLayoutDescriptorCompatibilityTests",
@@ -50,8 +48,7 @@ let package = Package(
             swiftSettings: [
                 .define("COMPATIBILITY_TESTS"),
                 .enableExperimentalFeature("Extern"),
-            ],
-            linkerSettings: [.linkedLibrary("swiftDemangle")]
+            ]
         ),
         .binaryTarget(name: "AttributeGraph", path: "Frameworks/AttributeGraph.xcframework"),
     ]

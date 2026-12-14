@@ -1,6 +1,7 @@
 #include "Table.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cstddef>
 #include <sys/mman.h>
@@ -144,8 +145,8 @@ void table::grow_region() {
 #pragma mark - Zones
 
 uint32_t table::make_zone_id() {
-    _num_zones += 1;
-    return _num_zones;
+    static std::atomic<uint32_t> last_zone_id = 0;
+    return last_zone_id.fetch_add(1, std::memory_order_relaxed) + 1;
 }
 
 #pragma mark - Pages

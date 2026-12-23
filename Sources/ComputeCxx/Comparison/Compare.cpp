@@ -174,7 +174,7 @@ bool Compare::operator()(ValueLayout layout, const unsigned char *lhs, const uns
         case ValueLayoutEntryKind::CaptureRef: {
             bool is_capture_ref = kind == ValueLayoutEntryKind::CaptureRef;
 
-            size_t item_end = offset + 8;
+            size_t item_end = offset + sizeof(void *);
 
             // The buffer at offset stores a pointer to the heap object.
             const void *lhs_object;
@@ -185,7 +185,7 @@ bool Compare::operator()(ValueLayout layout, const unsigned char *lhs, const uns
             if (lhs_object != rhs_object) {
                 auto heap_object_options = options & ~IAGComparisonOptionsTraceCompareFailed;
                 if (!compare_heap_objects(lhs_object, rhs_object, heap_object_options, is_capture_ref)) {
-                    failed(options, lhs, rhs, offset, 8, nullptr);
+                    failed(options, lhs, rhs, offset, sizeof(void *), nullptr);
                     return false;
                 }
             }
